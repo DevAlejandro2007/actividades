@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPhone 16 Pro Max 3D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .info {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            text-align: center;
+            z-index: 20;
+            font-weight: 300;
+        }
+
+        .info h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .info p {
+            font-size: 13px;
+            opacity: 0.7;
+        }
+
+        .controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #fff;
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .color-selector {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 20;
+        }
+
+        .color-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .color-btn:hover {
+            border-color: #fff;
+            transform: scale(1.1);
+        }
+
+        .color-btn.active {
+            border-color: #fff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        .black { background-color: #1a1a1a; }
+        .titanium { background-color: #8b8b8b; }
+        .gold { background-color: #d4af37; }
+        .silver { background-color: #e8e8e8; }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <p>🖱️ Arrastra para rotar</p>
+        <p>🔍 Rueda para zoom</p>
+    </div>
+
+    <div class="color-selector">
+        <button class="color-btn black active" data-color="0x1a1a1a"></button>
+        <button class="color-btn titanium" data-color="0x8b8b8b"></button>
+        <button class="color-btn gold" data-color="0xd4af37"></button>
+        <button class="color-btn silver" data-color="0xe8e8e8"></button>
+    </div>
+
+    <div class="info">
+        <h1>iPhone 16 Pro Max</h1>
+        <p>Titanio • Pantalla OLED 6.9"</p>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Configuración de la escena
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 10000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0x2d2d2d);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFShadowShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        camera.position.set(0, 0.5, 3);
+        camera.lookAt(0, 0, 0);
+
+        // Crear fondo gradiente
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+        gradient.addColorStop(0, '#1a1a1a');
+        gradient.addColorStop(0.5, '#2d2d2d');
+        gradient.addColorStop(1, '#404040');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 512, 512);
+
+        const bgTexture = new THREE.CanvasTexture(canvas);
+        scene.background = bgTexture;
+
+        // Iluminación
+        const light1 = new THREE.DirectionalLight(0xffffff, 1.2);
+        light1.position.set(5, 5, 7);
+        light1.castShadow = true;
+        light1.shadow.mapSize.width = 2048;
+        light1.shadow.mapSize.height = 2048;
+        scene.add(light1);
+
+        const light2 = new THREE.DirectionalLight(0xffffff, 0.6);
+        light2.position.set(-3, 2, -5);
+        scene.add(light2);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        // Crear iPhone
+        let currentColor = 0x1a1a1a;
+        const iphoneGroup = new THREE.Group();
+
+        function createIphone(color) {
+            iphoneGroup.clear();
+
+            // Cuerpo principal (frame de titanio)
+            const bodyGeometry = new THREE.BoxGeometry(0.8, 1.6, 0.15);
+            const frameMaterial = new THREE.MeshStandardMaterial({
+                color: color,
+                metalness: 0.7,
+                roughness: 0.2,
+                emissive: 0x000000
+            });
+            const body = new THREE.Mesh(bodyGeometry, frameMaterial);
+            body.castShadow = true;
+            body.receiveShadow = true;
+            iphoneGroup.add(body);
+
+            // Pantalla OLED
+            const screenGeometry = new THREE.BoxGeometry(0.74, 1.54, 0.02);
+            const screenCanvas = document.createElement('canvas');
+            screenCanvas.width = 256;
+            screenCanvas.height = 512;
+            const screenCtx = screenCanvas.getContext('2d');
+            screenCtx.fillStyle = '#000';
+            screenCtx.fillRect(0, 0, 256, 512);
+            
+            // Agregar contenido a la pantalla
+            screenCtx.fillStyle = '#fff';
+            screenCtx.font = 'bold 40px Arial';
+            screenCtx.textAlign = 'center';
+            screenCtx.fillText('iPhone', 128, 150);
+            screenCtx.font = '24px Arial';
+            screenCtx.fillText('16 Pro Max', 128, 190);
+            
+            // Línea divisoria
+            screenCtx.strokeStyle = '#333';
+            screenCtx.lineWidth = 1;
+            screenCtx.beginPath();
+            screenCtx.moveTo(30, 250);
+            screenCtx.lineTo(226, 250);
+            screenCtx.stroke();
+
+            // Información
+            screenCtx.font = '12px Arial';
+            screenCtx.fillStyle = '#888';
+            screenCtx.textAlign = 'left';
+            screenCtx.fillText('Titanio', 40, 290);
+            screenCtx.fillText('6.9" Super Retina XDR', 40, 315);
+            screenCtx.fillText('A18 Pro', 40, 340);
+
+            const screenTexture = new THREE.CanvasTexture(screenCanvas);
+            const screenMaterial = new THREE.MeshStandardMaterial({
+                map: screenTexture,
+                metalness: 0.1,
+                roughness: 0.1,
+                emissive: 0x222222,
+                emissiveIntensity: 0.5
+            });
+            const screen = new THREE.Mesh(screenGeometry, screenMaterial);
+            screen.position.z = 0.09;
+            screen.castShadow = true;
+            screen.receiveShadow = true;
+            iphoneGroup.add(screen);
+
+            // Notch (Dynamic Island)
+            const notchGeometry = new THREE.BoxGeometry(0.2, 0.08, 0.02);
+            const notchMaterial = new THREE.MeshStandardMaterial({
+                color: 0x000000,
+                metalness: 0.8,
+                roughness: 0.1
+            });
+            const notch = new THREE.Mesh(notchGeometry, notchMaterial);
+            notch.position.set(0, 0.7, 0.11);
+            notch.castShadow = true;
+            iphoneGroup.add(notch);
+
+            // Cámara trasera - grupo de lentes
+            const cameraGroupBack = new THREE.Group();
+            cameraGroupBack.position.set(0, 0.3, -0.1);
+
+            // Marco de cámara
+            const cameraBackGeometry = new THREE.CylinderGeometry(0.22, 0.22, 0.08, 32);
+            const cameraMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1a1a1a,
+                metalness: 0.6,
+                roughness: 0.3
+            });
+            const cameraBack = new THREE.Mesh(cameraBackGeometry, cameraMaterial);
+            cameraBack.position.z = 0.02;
+            cameraBack.castShadow = true;
+            cameraBack.receiveShadow = true;
+            cameraGroupBack.add(cameraBack);
+
+            // Lentes principales (4)
+            const lensPositions = [
+                { x: -0.1, y: 0.1 },
+                { x: 0.1, y: 0.1 },
+                { x: -0.1, y: -0.1 },
+                { x: 0.1, y: -0.1 }
+            ];
+
+            lensPositions.forEach((pos, idx) => {
+                const lensGeometry = new THREE.CylinderGeometry(0.065, 0.065, 0.12, 32);
+                const lensMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x0a0a0a,
+                    metalness: 0.9,
+                    roughness: 0.05,
+                    envMapIntensity: 1
+                });
+                const lens = new THREE.Mesh(lensGeometry, lensMaterial);
+                lens.position.set(pos.x, pos.y, 0.06);
+                lens.castShadow = true;
+                lens.receiveShadow = true;
+                cameraGroupBack.add(lens);
+
+                // Reflejo del lente
+                const glassGeometry = new THREE.SphereGeometry(0.06, 16, 16);
+                const glassMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x1a1a1a,
+                    metalness: 0.95,
+                    roughness: 0.02,
+                    transparent: true,
+                    opacity: 0.3
+                });
+                const glass = new THREE.Mesh(glassGeometry, glassMaterial);
+                glass.position.set(pos.x, pos.y, 0.12);
+                cameraGroupBack.add(glass);
+            });
+
+            iphoneGroup.add(cameraGroupBack);
+
+            // Flash LED
+            const flashGeometry = new THREE.CircleGeometry(0.03, 16);
+            const flashMaterial = new THREE.MeshStandardMaterial({
+                color: 0xffff99,
+                emissive: 0xffff00,
+                emissiveIntensity: 0.3
+            });
+            const flash = new THREE.Mesh(flashGeometry, flashMaterial);
+            flash.position.set(0.12, 0.15, -0.1);
+            iphoneGroup.add(flash);
+
+            // Botones laterales
+            // Botón volumen arriba
+            const volumeUpGeometry = new THREE.BoxGeometry(0.04, 0.1, 0.06);
+            const buttonMaterial = new THREE.MeshStandardMaterial({
+                color: color,
+                metalness: 0.6,
+                roughness: 0.3
+            });
+            const volumeUp = new THREE.Mesh(volumeUpGeometry, buttonMaterial);
+            volumeUp.position.set(-0.42, 0.4, 0);
+            volumeUp.castShadow = true;
+            iphoneGroup.add(volumeUp);
+
+            // Botón volumen abajo
+            const volumeDown = new THREE.Mesh(volumeUpGeometry, buttonMaterial);
+            volumeDown.position.set(-0.42, 0.2, 0);
+            volumeDown.castShadow = true;
+            iphoneGroup.add(volumeDown);
+
+            // Botón potencia
+            const powerGeometry = new THREE.BoxGeometry(0.04, 0.12, 0.06);
+            const powerButton = new THREE.Mesh(powerGeometry, buttonMaterial);
+            powerButton.position.set(0.42, 0.1, 0);
+            powerButton.castShadow = true;
+            iphoneGroup.add(powerButton);
+
+            // Altavoz inferior
+            const speakerGeometry = new THREE.BoxGeometry(0.3, 0.02, 0.06);
+            const speakerMaterial = new THREE.MeshStandardMaterial({
+                color: 0x0a0a0a,
+                metalness: 0.4,
+                roughness: 0.6
+            });
+            const speaker = new THREE.Mesh(speakerGeometry, speakerMaterial);
+            speaker.position.set(0, -0.78, -0.08);
+            iphoneGroup.add(speaker);
+
+            // Micrófono superior
+            const micGeometry = new THREE.BoxGeometry(0.05, 0.01, 0.06);
+            const mic = new THREE.Mesh(micGeometry, speakerMaterial);
+            mic.position.set(0, 0.78, -0.08);
+            iphoneGroup.add(mic);
+
+            // Logo Apple
+            const logoGeometry = new THREE.PlaneGeometry(0.15, 0.15);
+            const logoCanvas = document.createElement('canvas');
+            logoCanvas.width = 128;
+            logoCanvas.height = 128;
+            const logoCtx = logoCanvas.getContext('2d');
+            logoCtx.fillStyle = 'rgba(0, 0, 0, 0)';
+            logoCtx.fillRect(0, 0, 128, 128);
+            logoCtx.fillStyle = '#fff';
+            logoCtx.font = 'bold 80px Arial';
+            logoCtx.textAlign = 'center';
+            logoCtx.textBaseline = 'middle';
+            logoCtx.fillText('', 64, 64);
+            logoCtx.font = '20px Arial';
+            logoCtx.fillText('Apple', 64, 100);
+
+            const logoTexture = new THREE.CanvasTexture(logoCanvas);
+            const logoMaterial = new THREE.MeshStandardMaterial({
+                map: logoTexture,
+                emissive: 0xffffff,
+                emissiveIntensity: 0.2,
+                transparent: true
+            });
+            const logo = new THREE.Mesh(logoGeometry, logoMaterial);
+            logo.position.set(0, 0.35, -0.1);
+            iphoneGroup.add(logo);
+        }
+
+        createIphone(currentColor);
+        scene.add(iphoneGroup);
+
+        // Control del ratón
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let rotation = { x: 0.5, y: 0.5 };
+
+        document.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const deltaX = e.clientX - previousMousePosition.x;
+                const deltaY = e.clientY - previousMousePosition.y;
+
+                rotation.y += deltaX * 0.01;
+                rotation.x += deltaY * 0.01;
+
+                iphoneGroup.rotation.order = 'YXZ';
+                iphoneGroup.rotation.y = rotation.y;
+                iphoneGroup.rotation.x = rotation.x;
+
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        // Zoom con rueda del ratón
+        document.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const newZ = camera.position.z + (e.deltaY > 0 ? 0.3 : -0.3);
+            if (newZ > 1 && newZ < 8) {
+                camera.position.z = newZ;
+            }
+        }, { passive: false });
+
+        // Cambiar color
+        document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                
+                const newColor = parseInt(e.target.dataset.color);
+                scene.remove(iphoneGroup);
+                createIphone(newColor);
+                scene.add(iphoneGroup);
+            });
+        });
+
+        // Animación
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Rotación automática lenta
+            if (!isDragging) {
+                rotation.y += 0.003;
+                iphoneGroup.rotation.order = 'YXZ';
+                iphoneGroup.rotation.y = rotation.y;
+                iphoneGroup.rotation.x = rotation.x;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Ajustar el tamaño al redimensionar
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>
